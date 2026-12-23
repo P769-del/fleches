@@ -52,7 +52,7 @@ function liste(b){
   for(let k=0;k<b.length;k++)for(let v=b[k];v;v&=v-1)a.push(k*32+31-Math.clz32(v&-v));
   return a;
 }
-function remplir(g,L){
+function remplir(g,L,pref=()=>false){
   const S=slots(g),cells={};
   S.forEach((s,i)=>s.cells.forEach(([r,c],p)=>(cells[r*W+c]||(cells[r*W+c]=[])).push([i,p])));
   for(let r=0;r<H;r++)for(let c=0;c<W;c++){
@@ -75,7 +75,8 @@ function remplir(g,L){
     const cand=liste(dom[best]);
     const M=L[S[best].cells.length].mots;
     for(let t=0;t<8&&cand.length;t++){
-      const w=M[cand.splice(Math.random()*cand.length|0,1)[0]];
+      const p=Math.random()<.85?cand.filter(k=>pref(M[k])):[],src=p.length?p:cand;
+      const w=M[src[Math.random()*src.length|0]];cand.splice(cand.indexOf(M.indexOf(w)),1);
       if(pris.has(w))continue;
       const save=[];let ok=true;
       mot[best]=w;pris.add(w);
@@ -96,14 +97,17 @@ function remplir(g,L){
   }
   return pas(0)?S.map((s,i)=>({...s,mot:mot[i]})):null;
 }
-function generer(dico,interdits,max=20000){
-  const L=indexer(dico,interdits),fin=Date.now()+max;
+function generer(data,interdits,niv='moyen',theme=0,max=20000){
+  const dico=data.d,f=data.f,garde={};
+  for(const w in dico)if(niv!='moyen'||w.length<4||f[w]&1)garde[w]=dico[w];
+  const pref=w=>theme?f[w]&theme:niv=='difficile'&&!(f[w]&1);
+  const L=indexer(garde,interdits),fin=Date.now()+max;
   while(Date.now()<fin){
     const g=motif();if(!g)continue;
-    const m=remplir(g,L);if(!m)continue;
+    const m=remplir(g,L,pref);if(!m)continue;
     for(const s of m){const d=dico[s.mot];s.def=d[Math.random()*d.length|0]}
     return{g,mots:m};
   }
 }
 if(typeof module!='undefined')module.exports={generer};
-else onmessage=e=>postMessage(generer(e.data.dico,new Set(e.data.interdits))||null);
+else onmessage=e=>postMessage(generer(e.data.dico,new Set(e.data.interdits),e.data.niv,e.data.theme)||null);

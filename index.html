@@ -17,14 +17,15 @@ button{font:inherit;color:inherit;background:var(--c);border:1px solid var(--d);
 .k span{flex:1;display:flex;align-items:center;justify-content:center;width:100%;overflow:hidden;padding:0 1px}
 .k span+span{border-top:1px solid var(--e)}
 #g .m{background:var(--m)}#g .s{background:var(--s)}
-#b{min-height:44px;text-align:center;padding:6px;display:flex;align-items:center;justify-content:center}
+#b{min-height:64px;font-size:21px;font-weight:600;text-align:center;padding:6px;display:flex;align-items:center;justify-content:center}
 #t div{display:flex;gap:4px;justify-content:center;margin-bottom:6px}#t button{flex:1;max-width:44px;height:44px;padding:0;font-size:19px}
 #v{position:fixed;inset:0;background:var(--f);display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;padding:24px;text-align:center}
-#v[hidden]{display:none}small{position:absolute;bottom:14px}
+#v[hidden]{display:none}#o div{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:14px}#o .on{background:var(--s);font-weight:700}
+small{position:absolute;bottom:14px}
 </style>
 <header><button id="n">Nouvelle grille</button><span id="h">0:00</span><button id="p">Pause</button></header>
 <div id="z"><div id="g"></div></div><div id="b" aria-live="polite"></div><div id="t"></div>
-<div id="v"><h2 id="vt">Mots fléchés</h2><button id="vb">Jouer</button><small>Définitions : La Petite Case (lapetitecase.fr), CC BY 4.0, filtrées</small></div>
+<div id="v"><h2 id="vt">Mots fléchés</h2><div id="o" hidden></div><button id="vb">Jouer</button><button id="vr" hidden>Reprendre la grille en cours</button><small>Définitions : La Petite Case (lapetitecase.fr), CC BY 4.0, filtrées. Fréquences : FrequencyWords, CC BY-SA 4.0</small></div>
 <script>
 const $=i=>document.getElementById(i),K='fleches';
 let E={h:[]},C,cur=0,dir=0,dico,occupe=false,avantNouvelle=false;
@@ -68,13 +69,20 @@ function tape(l){
   save();
 }
 ['AZERTYUIOP','QSDFGHJKLM','WXCVBN⌫'].forEach(rang=>{const d=document.createElement('div');for(const l of rang){const b=document.createElement('button');b.textContent=l;b.onclick=()=>tape(l);d.append(b)}$('t').append(d)});
-function voile(t,b){$('vt').textContent=t;$('vb').textContent=b;$('v').hidden=false}
+function voile(t,b){$('vt').textContent=t;$('vb').textContent=b;$('o').hidden=$('vr').hidden=true;$('v').hidden=false}
+const choix={niv:[['moyen','Moyen'],['difficile','Difficile']],theme:[[0,'Tous'],[2,'Géographie'],[4,'Personnages']]};
+E.niv=E.niv||'moyen';E.theme=E.theme||0;
+function menu(){
+  voile('Mots fléchés','Jouer');avantNouvelle=true;$('o').hidden=false;$('o').innerHTML='';$('vr').hidden=!(E.p&&!E.p.fini);
+  for(const k in choix){const d=document.createElement('div');for(const[v,n] of choix[k]){const b=document.createElement('button');b.textContent=n;b.className=E[k]===v?'on':'';b.onclick=()=>{E[k]=v;save();menu()};d.append(b)}$('o').append(d)}
+}
+$('vr').onclick=()=>{avantNouvelle=false;$('v').hidden=true};
 async function nouvelle(){
   if(occupe)return;occupe=true;voile('Préparation de la grille…','Patientez');
   try{
     dico=dico||await(await fetch('mots.json')).json();
     const w=new Worker('gen.js');
-    const r=await new Promise((ok,ko)=>{w.onmessage=e=>ok(e.data);w.onerror=ko;w.postMessage({dico,interdits:E.h.slice(-10).flat()})});
+    const r=await new Promise((ok,ko)=>{w.onmessage=e=>ok(e.data);w.onerror=ko;w.postMessage({dico,interdits:E.h.slice(-10).flat(),niv:E.niv,theme:E.theme})});
     w.terminate();if(!r)throw 0;
     E.p={g:r.g,mots:r.mots,s:{},t:0};E.h=[...E.h,r.mots.map(m=>m.mot)].slice(-10);save();
     $('v').hidden=true;monte();
@@ -83,10 +91,10 @@ async function nouvelle(){
 }
 $('vb').onclick=()=>{if(occupe)return;if(!E.p||avantNouvelle){avantNouvelle=false;nouvelle()}else $('v').hidden=true};
 $('p').onclick=()=>{avantNouvelle=false;if(E.p)voile('En pause','Reprendre')};
-let arme=0;
-$('n').onclick=()=>{if(E.p&&!E.p.fini&&Date.now()-arme>3000){arme=Date.now();$('b').textContent='Touchez à nouveau « Nouvelle grille » pour abandonner celle-ci.';return}nouvelle()};
+$('n').onclick=()=>{if(!occupe)menu()};
 document.onvisibilitychange=()=>{if(document.hidden&&E.p&&!occupe){if($('v').hidden)voile('En pause','Reprendre');save()}};
 setInterval(()=>{if(E.p&&!E.p.fini&&$('v').hidden&&!document.hidden){E.p.t++;temps();if(E.p.t%5==0)save()}},1000);
-if(E.p){monte();voile('En pause','Reprendre')}
+if(E.theme==8)E.theme=0;
+if(E.p){monte();voile('En pause','Reprendre')}else menu();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 </script></html>
