@@ -16,6 +16,7 @@ button{font:inherit;color:inherit;background:var(--c);border:1px solid var(--d);
 #g .k{background:var(--d);flex-direction:column;font:500 7px/1.05 -apple-system,sans-serif;text-align:center;hyphens:auto}
 .k span{flex:1;display:flex;align-items:center;justify-content:center;width:100%;overflow:hidden;padding:0 1px}
 .k span+span{border-top:1px solid var(--e)}
+#g .r{color:#0a7a3d}@media(prefers-color-scheme:dark){#g .r{color:#5fe39a}}
 #g .m{background:var(--m)}#g .s{background:var(--s)}
 #b{min-height:64px;font-size:21px;font-weight:600;text-align:center;padding:6px;display:flex;align-items:center;justify-content:center}
 #t div{display:flex;gap:4px;justify-content:center;margin-bottom:6px}#t button{flex:1;max-width:44px;height:44px;padding:0;font-size:19px}
@@ -23,7 +24,7 @@ button{font:inherit;color:inherit;background:var(--c);border:1px solid var(--d);
 #v[hidden]{display:none}#o div{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:14px}#o .on{background:var(--s);font-weight:700}
 small{position:absolute;bottom:14px}
 </style>
-<header><button id="n">Nouvelle grille</button><span id="h">0:00</span><button id="p">Pause</button></header>
+<header><button id="n">Nouvelle grille</button><span id="h">0:00</span><button id="l">Révéler une lettre</button><button id="p">Pause</button></header>
 <div id="z"><div id="g"></div></div><div id="b" aria-live="polite"></div><div id="t"></div>
 <div id="v"><h2 id="vt">Mots fléchés</h2><div id="o" hidden></div><button id="vb">Jouer</button><button id="vr" hidden>Reprendre la grille en cours</button><small>Définitions : La Petite Case (lapetitecase.fr), CC BY 4.0, filtrées. Fréquences : FrequencyWords, CC BY-SA 4.0</small></div>
 <script>
@@ -36,7 +37,7 @@ const mots=i=>E.p.mots.filter(m=>m.cells.some(([r,c])=>r*9+c==i));
 const actif=()=>{const a=mots(cur);return a.find(m=>m.d==dir)||a[0]};
 function dessine(){
   if(!E.p)return;const P=E.p,w=actif();dir=w.d;
-  C.forEach((e,i)=>{if(!P.g[i/9|0][i%9]){e.textContent=P.s[i]||'';e.className=i==cur?'s':w.cells.some(([r,c])=>r*9+c==i)?'m':''}});
+  C.forEach((e,i)=>{if(!P.g[i/9|0][i%9]){e.textContent=P.s[i]||'';e.className=(P.r&&P.r[i]?'r ':'')+(i==cur?'s':w.cells.some(([r,c])=>r*9+c==i)?'m':'')}});
   $('b').textContent=(w.d?'↓ ':'→ ')+w.def+' ('+w.cells.length+')';
   temps();
 }
@@ -58,7 +59,9 @@ function taille(){const z=$('z'),s=Math.min(z.clientWidth/9,z.clientHeight/11);$
 onresize=taille;
 function tape(l){
   const P=E.p;if(!P||P.fini)return;const w=actif(),a=w.cells.map(([r,c])=>r*9+c);let j=a.indexOf(cur);
-  if(l=='⌫'){if(!P.s[cur]&&j>0)cur=a[j-1];delete P.s[cur]}
+  const fige=i=>P.r&&P.r[i];
+  if(fige(cur)&&l!='⌫'){if(j<a.length-1)cur=a[j+1];dessine();return}
+  if(l=='⌫'){if(!P.s[cur]&&j>0)cur=a[j-1];if(!fige(cur))delete P.s[cur]}
   else{P.s[cur]=l;if(j<a.length-1)cur=a[j+1]}
   dessine();
   const tous=P.mots.flatMap(m=>m.cells.map(([r,c],k)=>[P.s[r*9+c],m.mot[k]]));
@@ -68,6 +71,12 @@ function tape(l){
   }
   save();
 }
+$('l').onclick=()=>{
+  const P=E.p;if(!P||P.fini||occupe)return;const w=actif(),j=w.cells.findIndex(([r,c])=>r*9+c==cur),x=w.mot[j];
+  if(P.r&&P.r[cur])return;
+  P.s[cur]='';tape(x);
+  (P.r||(P.r={}))[w.cells[j][0]*9+w.cells[j][1]]=1;save();dessine();
+};
 ['AZERTYUIOP','QSDFGHJKLM','WXCVBN⌫'].forEach(rang=>{const d=document.createElement('div');for(const l of rang){const b=document.createElement('button');b.textContent=l;b.onclick=()=>tape(l);d.append(b)}$('t').append(d)});
 function voile(t,b){$('vt').textContent=t;$('vb').textContent=b;$('o').hidden=$('vr').hidden=true;$('v').hidden=false}
 const choix={niv:[['moyen','Moyen'],['difficile','Difficile']],theme:[[0,'Tous'],[2,'Géographie'],[4,'Personnages']]};
