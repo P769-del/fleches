@@ -1,0 +1,109 @@
+const W=9,H=11;
+function motif(MAX=6){
+  const g=[...Array(H)].map(()=>Array(W).fill(0));
+  g[0][0]=1;
+  for(let c=1;c<W;c+=2)g[0][c]=1;
+  for(let r=1;r<H;r+=2)g[r][0]=1;
+  const ok=(r,c)=>r>0&&c>0&&!g[r][c]&&!(r>1&&g[r-1][c])&&!(c>1&&g[r][c-1])&&!(g[r+1]||[])[c]&&!g[r][c+1];
+  for(let n=0;n<60;n++){
+    const long=slots(g).filter(s=>s.cells.length>MAX);
+    if(!long.length)return g;
+    const a=long[Math.random()*long.length|0].cells.slice(1,-1).filter(([r,c])=>ok(r,c));
+    if(!a.length)return null;
+    const[r,c]=a[Math.random()*a.length|0];g[r][c]=1;
+  }
+}
+function slots(g){
+  const out=[];
+  for(const d of [0,1])for(let i=0;i<(d?W:H);i++){
+    let run=[];
+    for(let j=0;j<=(d?H:W);j++){
+      const r=d?j:i,c=d?i:j;
+      if(r<H&&c<W&&!g[r][c])run.push([r,c]);
+      else{
+        if(run.length>1){
+          const[y,x]=run[0];
+          const k=d?(y>0?[y-1,x]:[y,x-1]):(x>0?[y,x-1]:[y-1,x]);
+          out.push({d,cells:run,clue:k});
+        }
+        run=[];
+      }
+    }
+  }
+  return out;
+}
+function indexer(dico,interdits){
+  const L={};
+  for(const w in dico){
+    if(w.length>3&&interdits.has(w))continue;
+    (L[w.length]||(L[w.length]={mots:[]})).mots.push(w);
+  }
+  for(const n in L){
+    const o=L[n],N=o.mots.length+31>>5;
+    o.bits=[...Array(+n)].map(()=>({}));
+    o.mots.forEach((w,i)=>{for(let p=0;p<n;p++)(o.bits[p][w[p]]||(o.bits[p][w[p]]=new Uint32Array(N)))[i>>5]|=1<<(i&31)});
+    o.tout=new Uint32Array(N);
+    o.mots.forEach((w,i)=>o.tout[i>>5]|=1<<(i&31));
+  }
+  return L;
+}
+function liste(b){
+  const a=[];
+  for(let k=0;k<b.length;k++)for(let v=b[k];v;v&=v-1)a.push(k*32+31-Math.clz32(v&-v));
+  return a;
+}
+function remplir(g,L){
+  const S=slots(g),cells={};
+  S.forEach((s,i)=>s.cells.forEach(([r,c],p)=>(cells[r*W+c]||(cells[r*W+c]=[])).push([i,p])));
+  for(let r=0;r<H;r++)for(let c=0;c<W;c++){
+    if(!g[r][c]&&!cells[r*W+c])return null;
+    if(g[r][c]&&(r||c)&&!S.some(s=>s.clue[0]==r&&s.clue[1]==c))return null;
+  }
+  const dom=S.map(s=>L[s.cells.length]&&L[s.cells.length].tout);
+  if(dom.some(d=>!d))return null;
+  const mot=Array(S.length),pris=new Set();
+  let budget=1500;
+  function pas(n){
+    if(n==S.length)return true;
+    if(--budget<0)return false;
+    let best=-1,min;
+    for(let i=0;i<S.length;i++)if(!mot[i]){
+      let k=0;for(let v of dom[i])for(;v;v&=v-1)k++;
+      if(!k)return false;
+      if(best<0||k<min){best=i;min=k}
+    }
+    const cand=liste(dom[best]);
+    const M=L[S[best].cells.length].mots;
+    for(let t=0;t<8&&cand.length;t++){
+      const w=M[cand.splice(Math.random()*cand.length|0,1)[0]];
+      if(pris.has(w))continue;
+      const save=[];let ok=true;
+      mot[best]=w;pris.add(w);
+      S[best].cells.forEach(([r,c],p)=>{
+        for(const[j,q] of cells[r*W+c])if(ok&&j!=best&&!mot[j]){
+          const m=L[S[j].cells.length].bits[q][w[p]];
+          save.push([j,dom[j]]);
+          const nv=m?dom[j].map((v,k)=>v&m[k]):dom[j].map(()=>0);
+          dom[j]=nv;ok=nv.some(v=>v);
+        }
+      });
+      if(ok&&pas(n+1))return true;
+      for(let k=save.length-1;k>=0;k--)dom[save[k][0]]=save[k][1];
+      mot[best]=undefined;pris.delete(w);
+      if(budget<0)break;
+    }
+    return false;
+  }
+  return pas(0)?S.map((s,i)=>({...s,mot:mot[i]})):null;
+}
+function generer(dico,interdits,max=20000){
+  const L=indexer(dico,interdits),fin=Date.now()+max;
+  while(Date.now()<fin){
+    const g=motif();if(!g)continue;
+    const m=remplir(g,L);if(!m)continue;
+    for(const s of m){const d=dico[s.mot];s.def=d[Math.random()*d.length|0]}
+    return{g,mots:m};
+  }
+}
+if(typeof module!='undefined')module.exports={generer};
+else onmessage=e=>postMessage(generer(e.data.dico,new Set(e.data.interdits))||null);

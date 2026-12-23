@@ -1,0 +1,92 @@
+<!doctype html><html lang="fr"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self';style-src 'unsafe-inline';script-src 'self' 'unsafe-inline'">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icon.png"><title>Fléchés</title>
+<style>
+:root{color-scheme:light dark;--f:#eef1f6;--c:#fff;--e:#14213d;--d:#cfdcf2;--s:#ffd84d;--m:#fff1b0}
+@media(prefers-color-scheme:dark){:root{--f:#101625;--c:#1c2438;--e:#eef1f6;--d:#2d416b;--s:#8a6d00;--m:#4d4110}}
+*{box-sizing:border-box;margin:0;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+html,body{height:100%}body{background:var(--f);color:var(--e);font:16px -apple-system,sans-serif;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 4px env(safe-area-inset-bottom)}
+header{display:flex;justify-content:space-between;align-items:center;padding:6px}
+button{font:inherit;color:inherit;background:var(--c);border:1px solid var(--d);border-radius:6px;padding:7px 10px}
+#z{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+#g{display:grid;grid-template:repeat(11,1fr)/repeat(9,1fr);gap:1px;background:var(--e);border:1px solid var(--e)}
+#g div{background:var(--c);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;font-weight:600;min-width:0;min-height:0}
+#g .k{background:var(--d);flex-direction:column;font:500 7px/1.05 -apple-system,sans-serif;text-align:center;hyphens:auto}
+.k span{flex:1;display:flex;align-items:center;justify-content:center;width:100%;overflow:hidden;padding:0 1px}
+.k span+span{border-top:1px solid var(--e)}
+#g .m{background:var(--m)}#g .s{background:var(--s)}
+#b{min-height:44px;text-align:center;padding:6px;display:flex;align-items:center;justify-content:center}
+#t div{display:flex;gap:4px;justify-content:center;margin-bottom:6px}#t button{flex:1;max-width:44px;height:44px;padding:0;font-size:19px}
+#v{position:fixed;inset:0;background:var(--f);display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;padding:24px;text-align:center}
+#v[hidden]{display:none}small{position:absolute;bottom:14px}
+</style>
+<header><button id="n">Nouvelle grille</button><span id="h">0:00</span><button id="p">Pause</button></header>
+<div id="z"><div id="g"></div></div><div id="b" aria-live="polite"></div><div id="t"></div>
+<div id="v"><h2 id="vt">Mots fléchés</h2><button id="vb">Jouer</button><small>Définitions : La Petite Case (lapetitecase.fr), CC BY 4.0, filtrées</small></div>
+<script>
+const $=i=>document.getElementById(i),K='fleches';
+let E={h:[]},C,cur=0,dir=0,dico,occupe=false,avantNouvelle=false;
+try{E=JSON.parse(localStorage[K])}catch(e){}
+const save=()=>{try{localStorage[K]=JSON.stringify(E)}catch(e){}};
+const temps=()=>$('h').textContent=(E.p?(E.p.t/60|0)+':'+String(E.p.t%60).padStart(2,'0'):'0:00');
+const mots=i=>E.p.mots.filter(m=>m.cells.some(([r,c])=>r*9+c==i));
+const actif=()=>{const a=mots(cur);return a.find(m=>m.d==dir)||a[0]};
+function dessine(){
+  if(!E.p)return;const P=E.p,w=actif();dir=w.d;
+  C.forEach((e,i)=>{if(!P.g[i/9|0][i%9]){e.textContent=P.s[i]||'';e.className=i==cur?'s':w.cells.some(([r,c])=>r*9+c==i)?'m':''}});
+  $('b').textContent=(w.d?'↓ ':'→ ')+w.def+' ('+w.cells.length+')';
+  temps();
+}
+function monte(){
+  $('g').innerHTML='';C=[];const P=E.p;
+  for(let i=0;i<99;i++){
+    const e=document.createElement('div'),r=i/9|0,c=i%9;
+    if(P.g[r][c]){e.className='k';for(const m of P.mots.filter(m=>m.clue[0]==r&&m.clue[1]==c)){
+      const s=document.createElement('span'),[y,x]=m.cells[0];
+      const droit=m.d?y==r+1&&x==c:x==c+1&&y==r;
+      s.textContent=m.def+' '+(droit?(m.d?'↓':'→'):(m.d?'↴':'↳'));
+      s.onclick=()=>{cur=y*9+x;dir=m.d;dessine()};e.append(s)}}
+    else e.onclick=()=>{if(cur==i)dir^=1;cur=i;dessine()};
+    $('g').append(e);C.push(e);
+  }
+  cur=P.mots[0].cells[0][0]*9+P.mots[0].cells[0][1];dir=P.mots[0].d;taille();dessine();
+}
+function taille(){const z=$('z'),s=Math.min(z.clientWidth/9,z.clientHeight/11);$('g').style.cssText=`width:${s*9}px;height:${s*11}px`}
+onresize=taille;
+function tape(l){
+  const P=E.p;if(!P||P.fini)return;const w=actif(),a=w.cells.map(([r,c])=>r*9+c);let j=a.indexOf(cur);
+  if(l=='⌫'){if(!P.s[cur]&&j>0)cur=a[j-1];delete P.s[cur]}
+  else{P.s[cur]=l;if(j<a.length-1)cur=a[j+1]}
+  dessine();
+  const tous=P.mots.flatMap(m=>m.cells.map(([r,c],k)=>[P.s[r*9+c],m.mot[k]]));
+  if(tous.every(x=>x[0])){
+    if(tous.every(x=>x[0]==x[1])){P.fini=1;voile('Grille réussie en '+$('h').textContent,'Voir la grille')}
+    else $('b').textContent='La grille est pleine, mais il reste au moins une erreur.';
+  }
+  save();
+}
+['AZERTYUIOP','QSDFGHJKLM','WXCVBN⌫'].forEach(rang=>{const d=document.createElement('div');for(const l of rang){const b=document.createElement('button');b.textContent=l;b.onclick=()=>tape(l);d.append(b)}$('t').append(d)});
+function voile(t,b){$('vt').textContent=t;$('vb').textContent=b;$('v').hidden=false}
+async function nouvelle(){
+  if(occupe)return;occupe=true;voile('Préparation de la grille…','Patientez');
+  try{
+    dico=dico||await(await fetch('mots.json')).json();
+    const w=new Worker('gen.js');
+    const r=await new Promise((ok,ko)=>{w.onmessage=e=>ok(e.data);w.onerror=ko;w.postMessage({dico,interdits:E.h.slice(-10).flat()})});
+    w.terminate();if(!r)throw 0;
+    E.p={g:r.g,mots:r.mots,s:{},t:0};E.h=[...E.h,r.mots.map(m=>m.mot)].slice(-10);save();
+    $('v').hidden=true;monte();
+  }catch(e){voile('La grille n’a pas pu être créée.','Réessayer')}
+  occupe=false;
+}
+$('vb').onclick=()=>{if(occupe)return;if(!E.p||avantNouvelle){avantNouvelle=false;nouvelle()}else $('v').hidden=true};
+$('p').onclick=()=>{avantNouvelle=false;if(E.p)voile('En pause','Reprendre')};
+let arme=0;
+$('n').onclick=()=>{if(E.p&&!E.p.fini&&Date.now()-arme>3000){arme=Date.now();$('b').textContent='Touchez à nouveau « Nouvelle grille » pour abandonner celle-ci.';return}nouvelle()};
+document.onvisibilitychange=()=>{if(document.hidden&&E.p&&!occupe){if($('v').hidden)voile('En pause','Reprendre');save()}};
+setInterval(()=>{if(E.p&&!E.p.fini&&$('v').hidden&&!document.hidden){E.p.t++;temps();if(E.p.t%5==0)save()}},1000);
+if(E.p){monte();voile('En pause','Reprendre')}
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+</script></html>
