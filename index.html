@@ -11,99 +11,110 @@ html,body{height:100%}body{background:var(--f);color:var(--e);font:16px -apple-s
 header{display:flex;justify-content:space-between;align-items:center;padding:6px}
 button{font:inherit;color:inherit;background:var(--c);border:1px solid var(--d);border-radius:6px;padding:7px 10px}
 #z{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
-#g{display:grid;grid-template:repeat(11,1fr)/repeat(9,1fr);gap:1px;background:var(--e);border:1px solid var(--e)}
+#g{display:grid;grid-template:repeat(var(--h),1fr)/repeat(var(--w),1fr);gap:1px;background:var(--e);border:1px solid var(--e)}
 #g div{background:var(--c);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;font-weight:600;min-width:0;min-height:0}
 #g .k{background:var(--d);flex-direction:column;font:500 7px/1.05 -apple-system,sans-serif;text-align:center;hyphens:auto}
 .k span{flex:1;display:flex;align-items:center;justify-content:center;width:100%;overflow:hidden;padding:0 1px}
 .k span+span{border-top:1px solid var(--e)}
 #g .r{color:#0a7a3d}@media(prefers-color-scheme:dark){#g .r{color:#5fe39a}}
+#g .x{color:#d11a2a}@media(prefers-color-scheme:dark){#g .x{color:#ff7b86}}
 #g .m{background:var(--m)}#g .s{background:var(--s)}
 #b{min-height:64px;font-size:21px;font-weight:600;text-align:center;padding:6px;display:flex;align-items:center;justify-content:center}
 #t div{display:flex;gap:4px;justify-content:center;margin-bottom:6px}#t button{flex:1;max-width:44px;height:44px;padding:0;font-size:19px}
 #v{position:fixed;inset:0;background:var(--f);display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;padding:24px;text-align:center}
 #v[hidden]{display:none}#o div{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:14px}#o .on{background:var(--s);font-weight:700}
+#imp{border:1px solid var(--d);background:var(--c);border-radius:6px;padding:7px 10px}
 small{position:absolute;bottom:14px}
 </style>
-<header><button id="n">Nouvelle grille</button><span id="h">0:00</span><button id="l">Révéler une lettre</button><button id="p">Pause</button></header>
+<header><button id="n">Nouvelle grille</button><button id="l">Révéler une lettre</button></header>
 <div id="z"><div id="g"></div></div><div id="b" aria-live="polite"></div><div id="t"></div>
-<div id="v"><h2 id="vt">Mots fléchés</h2><div id="o" hidden></div><button id="vb">Jouer</button><button id="vr" hidden>Reprendre la grille en cours</button><small>Définitions : La Petite Case (lapetitecase.fr), CC BY 4.0, filtrées. Fréquences : FrequencyWords, CC BY-SA 4.0</small></div>
+<div id="v" hidden><h2 id="vt"></h2><div id="o"></div><button id="vb"></button><button id="vr">Retour à la grille</button>
+<label id="imp">Importer des définitions<input id="fi" type="file" multiple hidden></label><p id="is"></p><details><summary>À propos</summary>Définitions : La Petite Case (lapetitecase.fr), CC BY 4.0, filtrées. Fréquences : FrequencyWords, CC BY-SA 4.0</details></div>
 <script>
 const $=i=>document.getElementById(i),K='fleches';
-let E={h:[]},C,cur=0,dir=0,dico,occupe=false,avantNouvelle=false;
+let E={h:[]},C,cur=0,dir=0,dico,occupe=false;
 try{E=JSON.parse(localStorage[K])}catch(e){}
 const save=()=>{try{localStorage[K]=JSON.stringify(E)}catch(e){}};
-const temps=()=>$('h').textContent=(E.p?(E.p.t/60|0)+':'+String(E.p.t%60).padStart(2,'0'):'0:00');
-const mots=i=>E.p.mots.filter(m=>m.cells.some(([r,c])=>r*9+c==i));
+let W=9,H=11;
+const mots=i=>E.p.mots.filter(m=>m.cells.some(([r,c])=>r*W+c==i));
 const actif=()=>{const a=mots(cur);return a.find(m=>m.d==dir)||a[0]};
 function dessine(){
   if(!E.p)return;const P=E.p,w=actif();dir=w.d;
-  C.forEach((e,i)=>{if(!P.g[i/9|0][i%9]){e.textContent=P.s[i]||'';e.className=(P.r&&P.r[i]?'r ':'')+(i==cur?'s':w.cells.some(([r,c])=>r*9+c==i)?'m':'')}});
+  C.forEach((e,i)=>{if(!P.g[i/W|0][i%W]){e.textContent=P.s[i]||'';e.className=(P.x&&P.x[i]?'x ':P.r&&P.r[i]?'r ':'')+(i==cur?'s':w.cells.some(([r,c])=>r*W+c==i)?'m':'')}});
   $('b').textContent=(w.d?'↓ ':'→ ')+w.def+' ('+w.cells.length+')';
-  temps();
 }
 function monte(){
-  $('g').innerHTML='';C=[];const P=E.p;
-  for(let i=0;i<99;i++){
-    const e=document.createElement('div'),r=i/9|0,c=i%9;
-    if(P.g[r][c]){e.className='k';for(const m of P.mots.filter(m=>m.clue[0]==r&&m.clue[1]==c)){
+  $('g').innerHTML='';C=[];const P=E.p;W=P.g[0].length;H=P.g.length;
+  for(let i=0;i<W*H;i++){
+    const e=document.createElement('div'),r=i/W|0,c=i%W;
+    if(P.g[r][c]){e.className='k';for(const m of P.mots.filter(m=>m.clue[0]==r&&m.clue[1]==c).sort((a,b)=>(b.cells[0][0]>r)-(a.cells[0][0]>r))){
       const s=document.createElement('span'),[y,x]=m.cells[0];
       const droit=m.d?y==r+1&&x==c:x==c+1&&y==r;
       s.textContent=m.def+' '+(droit?(m.d?'↓':'→'):(m.d?'↴':'↳'));
-      s.onclick=()=>{cur=y*9+x;dir=m.d;dessine()};e.append(s)}}
+      s.onclick=()=>{cur=y*W+x;dir=m.d;dessine()};e.append(s)}}
     else e.onclick=()=>{if(cur==i)dir^=1;cur=i;dessine()};
     $('g').append(e);C.push(e);
   }
-  cur=P.mots[0].cells[0][0]*9+P.mots[0].cells[0][1];dir=P.mots[0].d;taille();dessine();
+  cur=P.mots[0].cells[0][0]*W+P.mots[0].cells[0][1];dir=P.mots[0].d;taille();dessine();
 }
-function taille(){const z=$('z'),s=Math.min(z.clientWidth/9,z.clientHeight/11);$('g').style.cssText=`width:${s*9}px;height:${s*11}px`}
+function taille(){const z=$('z'),s=Math.min(z.clientWidth/W,z.clientHeight/H);$('g').style.cssText=`--w:${W};--h:${H};width:${s*W}px;height:${s*H}px`}
 onresize=taille;
 function tape(l){
-  const P=E.p;if(!P||P.fini)return;const w=actif(),a=w.cells.map(([r,c])=>r*9+c);let j=a.indexOf(cur);
+  const P=E.p;if(!P||P.fini)return;const w=actif(),a=w.cells.map(([r,c])=>r*W+c);let j=a.indexOf(cur);
   const fige=i=>P.r&&P.r[i];
   if(fige(cur)&&l!='⌫'){if(j<a.length-1)cur=a[j+1];dessine();return}
-  if(l=='⌫'){if(!P.s[cur]&&j>0)cur=a[j-1];if(!fige(cur))delete P.s[cur]}
-  else{P.s[cur]=l;if(j<a.length-1)cur=a[j+1]}
-  dessine();
-  const tous=P.mots.flatMap(m=>m.cells.map(([r,c],k)=>[P.s[r*9+c],m.mot[k]]));
-  if(tous.every(x=>x[0])){
-    if(tous.every(x=>x[0]==x[1])){P.fini=1;voile('Grille réussie en '+$('h').textContent,'Voir la grille')}
-    else $('b').textContent='La grille est pleine, mais il reste au moins une erreur.';
+  if(l=='⌫'){if(!P.s[cur]&&j>0)cur=a[j-1];if(!fige(cur)){delete P.s[cur];if(P.x)delete P.x[cur]}}
+  else{if(P.x)delete P.x[cur];P.s[cur]=l;if(j<a.length-1)cur=a[j+1]}
+  const tous=P.mots.flatMap(m=>m.cells.map(([r,c],k)=>[r*W+c,m.mot[k]]));
+  if(tous.every(([i])=>P.s[i])){
+    P.x={};for(const[i,v] of tous)if(P.s[i]!=v)P.x[i]=1;
+    if(!Object.keys(P.x).length)P.fini=1;
   }
+  dessine();
+  if(P.fini)$('b').textContent='Bravo, grille réussie !';
   save();
 }
 $('l').onclick=()=>{
-  const P=E.p;if(!P||P.fini||occupe)return;const w=actif(),j=w.cells.findIndex(([r,c])=>r*9+c==cur),x=w.mot[j];
+  const P=E.p;if(!P||P.fini||occupe)return;const w=actif(),j=w.cells.findIndex(([r,c])=>r*W+c==cur),x=w.mot[j];
   if(P.r&&P.r[cur])return;
   P.s[cur]='';tape(x);
-  (P.r||(P.r={}))[w.cells[j][0]*9+w.cells[j][1]]=1;save();dessine();
+  (P.r||(P.r={}))[w.cells[j][0]*W+w.cells[j][1]]=1;save();dessine();
 };
 ['AZERTYUIOP','QSDFGHJKLM','WXCVBN⌫'].forEach(rang=>{const d=document.createElement('div');for(const l of rang){const b=document.createElement('button');b.textContent=l;b.onclick=()=>tape(l);d.append(b)}$('t').append(d)});
-function voile(t,b){$('vt').textContent=t;$('vb').textContent=b;$('o').hidden=$('vr').hidden=true;$('v').hidden=false}
-const choix={niv:[['moyen','Moyen'],['difficile','Difficile']],theme:[[0,'Tous'],[2,'Géographie'],[4,'Personnages']]};
-E.niv=E.niv||'moyen';E.theme=E.theme||0;
-function menu(){
-  voile('Mots fléchés','Jouer');avantNouvelle=true;$('o').hidden=false;$('o').innerHTML='';$('vr').hidden=!(E.p&&!E.p.fini);
+const choix={taille:[['7x9','7×9'],['9x11','9×11'],['11x13','11×13']],niv:[['facile','Facile'],['moyen','Moyen'],['difficile','Difficile']],theme:[[0,'Tous'],[2,'Géographie'],[4,'Personnages']]};
+E.taille=E.taille||'9x11';E.niv=E.niv||'moyen';E.theme=E.theme==8?0:E.theme||0;
+function menu(titre='Nouvelle grille',bouton='Jouer'){
+  $('vt').textContent=titre;$('vb').textContent=bouton;$('o').innerHTML='';$('vr').hidden=!E.p;$('v').hidden=false;
   for(const k in choix){const d=document.createElement('div');for(const[v,n] of choix[k]){const b=document.createElement('button');b.textContent=n;b.className=E[k]===v?'on':'';b.onclick=()=>{E[k]=v;save();menu()};d.append(b)}$('o').append(d)}
 }
-$('vr').onclick=()=>{avantNouvelle=false;$('v').hidden=true};
+const lu=()=>{try{return localStorage['fleches-imp']||''}catch(e){return''}};
+const etat=()=>$('is').textContent=lu()?lu().split('\n').filter(x=>x.includes(':')).length+' définitions importées':'Aucune définition importée';
+$('fi').onchange=async e=>{
+  let t='';
+  for(const x of e.target.files){const b=await x.arrayBuffer();let s;try{s=new TextDecoder('utf-8',{fatal:true}).decode(b)}catch(_){s=new TextDecoder('windows-1252').decode(b)}t+=s.replace(/\r/g,'')+'\n'}
+  e.target.value='';
+  if(!/^\s*[A-Z]{2,13}\s*:/m.test(t)){$('is').textContent='Fichier non reconnu (format « MOT : définition »).';return}
+  try{localStorage['fleches-imp']=t;etat()}catch(_){$('is').textContent='Fichier trop gros pour être conservé.'}
+};
+etat();
 async function nouvelle(){
-  if(occupe)return;occupe=true;voile('Préparation de la grille…','Patientez');
+  if(occupe)return;occupe=true;menu('Préparation de la grille…','Patientez');
   try{
     dico=dico||await(await fetch('mots.json')).json();
+    const[l,h]=E.taille.split('x').map(Number);
+    const interdits=[...E.h.slice(-10).flat().filter(m=>m.length>3),...E.h.slice(-3).flat().filter(m=>m.length==3)];
     const w=new Worker('gen.js');
-    const r=await new Promise((ok,ko)=>{w.onmessage=e=>ok(e.data);w.onerror=ko;w.postMessage({dico,interdits:E.h.slice(-10).flat(),niv:E.niv,theme:E.theme})});
+    const r=await new Promise((ok,ko)=>{w.onmessage=e=>ok(e.data);w.onerror=ko;w.postMessage({dico,imp:lu(),interdits,niv:E.niv,theme:E.theme,l,h})});
     w.terminate();if(!r)throw 0;
-    E.p={g:r.g,mots:r.mots,s:{},t:0};E.h=[...E.h,r.mots.map(m=>m.mot)].slice(-10);save();
+    E.p={g:r.g,mots:r.mots,s:{}};E.h=[...E.h,r.mots.map(m=>m.mot)].slice(-10);save();
     $('v').hidden=true;monte();
-  }catch(e){voile('La grille n’a pas pu être créée.','Réessayer')}
+  }catch(e){menu('La grille n’a pas pu être créée.','Réessayer')}
   occupe=false;
 }
-$('vb').onclick=()=>{if(occupe)return;if(!E.p||avantNouvelle){avantNouvelle=false;nouvelle()}else $('v').hidden=true};
-$('p').onclick=()=>{avantNouvelle=false;if(E.p)voile('En pause','Reprendre')};
+$('vb').onclick=nouvelle;
+$('vr').onclick=()=>{if(!occupe)$('v').hidden=true};
 $('n').onclick=()=>{if(!occupe)menu()};
-document.onvisibilitychange=()=>{if(document.hidden&&E.p&&!occupe){if($('v').hidden)voile('En pause','Reprendre');save()}};
-setInterval(()=>{if(E.p&&!E.p.fini&&$('v').hidden&&!document.hidden){E.p.t++;temps();if(E.p.t%5==0)save()}},1000);
-if(E.theme==8)E.theme=0;
-if(E.p){monte();voile('En pause','Reprendre')}else menu();
+document.onvisibilitychange=()=>{if(document.hidden)save()};
+if(E.p)monte();else menu();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 </script></html>

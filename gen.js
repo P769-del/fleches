@@ -1,4 +1,4 @@
-const W=9,H=11;
+let W=9,H=11;
 function motif(MAX=6){
   const g=[...Array(H)].map(()=>Array(W).fill(0));
   g[0][0]=1;
@@ -35,7 +35,7 @@ function slots(g){
 function indexer(dico,interdits){
   const L={};
   for(const w in dico){
-    if(w.length>3&&interdits.has(w))continue;
+    if(w.length>2&&interdits.has(w))continue;
     (L[w.length]||(L[w.length]={mots:[]})).mots.push(w);
   }
   for(const n in L){
@@ -52,7 +52,20 @@ function liste(b){
   for(let k=0;k<b.length;k++)for(let v=b[k];v;v&=v-1)a.push(k*32+31-Math.clz32(v&-v));
   return a;
 }
-function remplir(g,L,pref=()=>false){
+const GEN=['Capitale','Prénom','Romancier','Commune française'];
+function fusion(base,txt){
+  const d={},f={...base.f};
+  for(const w in base.d)d[w]=[...base.d[w]];
+  for(const l of (txt||'').split(/\r?\n/)){
+    const m=l.match(/^\s*([A-Z]{2,13})\s*:\s*(.+?)(?:\s*\|(\d+))?\s*$/);
+    if(!m||m[2].length>24||m[2]=='Pas de définition')continue;
+    const[,w,c,n]=m,a=d[w]||(d[w]=[]);
+    if(!a.includes(c))a.push(c);
+    f[w]|=n===undefined?1:+n;
+  }
+  return{d,f};
+}
+function remplir(g,L,pref=()=>false,vague=()=>false){
   const S=slots(g),cells={};
   S.forEach((s,i)=>s.cells.forEach(([r,c],p)=>(cells[r*W+c]||(cells[r*W+c]=[])).push([i,p])));
   for(let r=0;r<H;r++)for(let c=0;c<W;c++){
@@ -77,7 +90,7 @@ function remplir(g,L,pref=()=>false){
     for(let t=0;t<8&&cand.length;t++){
       const p=Math.random()<.85?cand.filter(k=>pref(M[k])):[],src=p.length?p:cand;
       const w=M[src[Math.random()*src.length|0]];cand.splice(cand.indexOf(M.indexOf(w)),1);
-      if(pris.has(w))continue;
+      if(pris.has(w)||(vague(w)&&[...pris].filter(vague).length>=2))continue;
       const save=[];let ok=true;
       mot[best]=w;pris.add(w);
       S[best].cells.forEach(([r,c],p)=>{
@@ -97,17 +110,18 @@ function remplir(g,L,pref=()=>false){
   }
   return pas(0)?S.map((s,i)=>({...s,mot:mot[i]})):null;
 }
-function generer(data,interdits,niv='moyen',theme=0,max=20000){
+function generer(data,interdits,niv='moyen',theme=0,l=9,h=11,max=20000){
+  W=l;H=h;
   const dico=data.d,f=data.f,garde={};
-  for(const w in dico)if(niv!='moyen'||w.length<4||f[w]&1)garde[w]=dico[w];
-  const pref=w=>theme?f[w]&theme:niv=='difficile'&&!(f[w]&1);
+  for(const w in dico)if(niv=='difficile'||w.length<4||f[w]&1)garde[w]=dico[w];
+  const pref=w=>theme?f[w]&theme:niv=='facile'?f[w]&16:niv=='difficile'&&!(f[w]&1);
   const L=indexer(garde,interdits),fin=Date.now()+max;
   while(Date.now()<fin){
     const g=motif();if(!g)continue;
-    const m=remplir(g,L,pref);if(!m)continue;
+    const m=remplir(g,L,pref,w=>dico[w].every(c=>GEN.includes(c)));if(!m)continue;
     for(const s of m){const d=dico[s.mot];s.def=d[Math.random()*d.length|0]}
     return{g,mots:m};
   }
 }
-if(typeof module!='undefined')module.exports={generer};
-else onmessage=e=>postMessage(generer(e.data.dico,new Set(e.data.interdits),e.data.niv,e.data.theme)||null);
+if(typeof module!='undefined')module.exports={generer,fusion};
+else onmessage=e=>postMessage(generer(fusion(e.data.dico,e.data.imp),new Set(e.data.interdits),e.data.niv,e.data.theme,e.data.l,e.data.h)||null);
