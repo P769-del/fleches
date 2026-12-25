@@ -24,10 +24,18 @@ button{font:inherit;color:inherit;background:var(--c);border:1px solid var(--d);
 #v{position:fixed;inset:0;background:var(--f);display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;padding:24px;text-align:center}
 #v[hidden]{display:none}#o div{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:14px}#o .on{background:var(--s);font-weight:700}
 #imp{border:1px solid var(--d);background:var(--c);border-radius:6px;padding:7px 10px}
+#s{height:24px;text-align:center;font-weight:700;color:#d11a2a}#s.ok{color:#0a7a3d}
+#g.ok div:not(.k){background:#c9f0d8;color:#06512a}
+#w{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;padding:24px}#w[hidden]{display:none}
+#w>div{background:var(--c);border-radius:18px;padding:24px 32px;text-align:center;display:flex;flex-direction:column;gap:12px;animation:a .35s ease-out}
+#w i{font-style:normal;align-self:center;width:72px;height:72px;line-height:72px;border-radius:50%;background:#0a7a3d;color:#fff;font-size:40px}#w h2{font-size:34px}
+@keyframes a{from{transform:scale(.7);opacity:0}}@media(prefers-reduced-motion:reduce){#w>div{animation:none}}
+@media(prefers-color-scheme:dark){#s{color:#ff7b86}#s.ok{color:#5fe39a}#g.ok div:not(.k){background:#14452c;color:#d9ffe8}}
 small{position:absolute;bottom:14px}
 </style>
 <header><button id="n">Nouvelle grille</button><button id="l">Révéler une lettre</button></header>
-<div id="z"><div id="g"></div></div><div id="b" aria-live="polite"></div><div id="t"></div>
+<div id="s" role="status"></div><div id="z"><div id="g"></div></div><div id="b" aria-live="polite"></div><div id="t"></div>
+<div id="w" role="dialog" hidden><div><i>✓</i><h2>Bravo !</h2><p>Grille complétée sans erreur.</p><button id="wn">Nouvelle grille</button><button id="wv">Voir la grille</button></div></div>
 <div id="v" hidden><h2 id="vt"></h2><div id="o"></div><button id="vb"></button><button id="vr">Retour à la grille</button>
 <label id="imp">Importer des définitions<input id="fi" type="file" multiple hidden></label><p id="is"></p><details><summary>À propos</summary>Définitions : La Petite Case (lapetitecase.fr), CC BY 4.0, filtrées. Fréquences : FrequencyWords, CC BY-SA 4.0</details></div>
 <script>
@@ -41,6 +49,9 @@ const actif=()=>{const a=mots(cur);return a.find(m=>m.d==dir)||a[0]};
 function dessine(){
   if(!E.p)return;const P=E.p,w=actif();dir=w.d;
   C.forEach((e,i)=>{if(!P.g[i/W|0][i%W]){e.textContent=P.s[i]||'';e.className=(P.x&&P.x[i]?'x ':P.r&&P.r[i]?'r ':'')+(i==cur?'s':w.cells.some(([r,c])=>r*W+c==i)?'m':'')}});
+  const n=Object.keys(P.x||{}).length;
+  $('g').classList.toggle('ok',!!P.fini);$('s').className=P.fini?'ok':'';
+  $('s').textContent=P.fini?'✓ Grille réussie':n?(n>1?n+' lettres à corriger':'1 lettre à corriger')+' (en rouge)':'';
   $('b').textContent=(w.d?'↓ ':'→ ')+w.def+' ('+w.cells.length+')';
 }
 function monte(){
@@ -71,7 +82,7 @@ function tape(l){
     if(!Object.keys(P.x).length)P.fini=1;
   }
   dessine();
-  if(P.fini)$('b').textContent='Bravo, grille réussie !';
+  if(P.fini)setTimeout(()=>$('w').hidden=false,500);
   save();
 }
 $('l').onclick=()=>{
@@ -112,6 +123,8 @@ async function nouvelle(){
   occupe=false;
 }
 $('vb').onclick=nouvelle;
+$('wv').onclick=()=>$('w').hidden=true;
+$('wn').onclick=()=>{$('w').hidden=true;menu()};
 $('vr').onclick=()=>{if(!occupe)$('v').hidden=true};
 $('n').onclick=()=>{if(!occupe)menu()};
 document.onvisibilitychange=()=>{if(document.hidden)save()};
