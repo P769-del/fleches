@@ -65,6 +65,14 @@ function fusion(base,txt){
   }
   return{d,f};
 }
+const TH={
+animaux:'oiseau|poisson|mammifère|animal|insecte|serpent|singe|rongeur|reptile|félin|chien|cheval|mollusque|crustacé|rapace|bovin',
+nature:'plante|arbre|arbuste|fleur|champignon|herbe|feuille|forêt|rivière|fleuve|mont|roche|pierre|vent|graine|bois',
+cuisine:'plat|fromage|sauce|boisson|gâteau|fruit|légume|vin|mets|pâtisserie|épice|condiment|soupe|repas|viande|céréale|aromat[a-z]+',
+mer:'mer|marine?|marins?|bateau|navire|voile|mât|port|marée|algue|poisson|cordage|embarcation|pêche',
+arts:'musique|musical|instrument|chant|danse|peinture|peintre|poème|poésie|théâtre|film|roman|sculpt[a-zé]+|opéra',
+batiment:'maçon[a-z]*|mur|toit|charpente|construction|pièce de bois|plâtre|pierre|ciment|poutre|bâtiment|voûte|menuisier'};
+const motif_th=t=>new RegExp('(^|[^a-zà-ÿœ])('+TH[t]+')s?($|[^a-zà-ÿœ])','i');
 function remplir(g,L,pref=()=>false,vague=()=>false){
   const S=slots(g),cells={};
   S.forEach((s,i)=>s.cells.forEach(([r,c],p)=>(cells[r*W+c]||(cells[r*W+c]=[])).push([i,p])));
@@ -114,12 +122,13 @@ function generer(data,interdits,niv='moyen',theme=0,l=9,h=11,max=20000){
   W=l;H=h;
   const dico=data.d,f=data.f,garde={};
   for(const w in dico)if(niv=='difficile'||w.length<4||f[w]&1)garde[w]=dico[w];
-  const pref=w=>theme?f[w]&theme:niv=='facile'?f[w]&16:niv=='difficile'&&!(f[w]&1);
+  const re=TH[theme]&&motif_th(theme),sujet=re&&new Set(Object.keys(dico).filter(w=>dico[w].some(c=>re.test(c))));
+  const pref=w=>sujet?sujet.has(w):theme?f[w]&theme:niv=='facile'?f[w]&16:niv=='difficile'&&!(f[w]&1);
   const L=indexer(garde,interdits),fin=Date.now()+max;
   while(Date.now()<fin){
     const g=motif();if(!g)continue;
     const m=remplir(g,L,pref,w=>dico[w].every(c=>GEN.includes(c)));if(!m)continue;
-    for(const s of m){const d=dico[s.mot];s.def=d[Math.random()*d.length|0]}
+    for(const s of m){const d=dico[s.mot];const e=re?d.filter(c=>re.test(c)):[],src=e.length?e:d;s.def=src[Math.random()*src.length|0]}
     return{g,mots:m};
   }
 }

@@ -47,7 +47,7 @@ function monte(){
   $('g').innerHTML='';C=[];const P=E.p;W=P.g[0].length;H=P.g.length;
   for(let i=0;i<W*H;i++){
     const e=document.createElement('div'),r=i/W|0,c=i%W;
-    if(P.g[r][c]){e.className='k';for(const m of P.mots.filter(m=>m.clue[0]==r&&m.clue[1]==c).sort((a,b)=>(b.cells[0][0]>r)-(a.cells[0][0]>r))){
+    if(P.g[r][c]){e.className='k';for(const m of P.mots.filter(m=>m.clue[0]==r&&m.clue[1]==c).sort((a,b)=>(a.cells[0][0]>r)-(b.cells[0][0]>r))){
       const s=document.createElement('span'),[y,x]=m.cells[0];
       const droit=m.d?y==r+1&&x==c:x==c+1&&y==r;
       s.textContent=m.def+' '+(droit?(m.d?'↓':'→'):(m.d?'↴':'↳'));
@@ -81,7 +81,7 @@ $('l').onclick=()=>{
   (P.r||(P.r={}))[w.cells[j][0]*W+w.cells[j][1]]=1;save();dessine();
 };
 ['AZERTYUIOP','QSDFGHJKLM','WXCVBN⌫'].forEach(rang=>{const d=document.createElement('div');for(const l of rang){const b=document.createElement('button');b.textContent=l;b.onclick=()=>tape(l);d.append(b)}$('t').append(d)});
-const choix={taille:[['7x9','7×9'],['9x11','9×11'],['11x13','11×13']],niv:[['facile','Facile'],['moyen','Moyen'],['difficile','Difficile']],theme:[[0,'Tous'],[2,'Géographie'],[4,'Personnages']]};
+const choix={taille:[['7x9','7×9'],['9x11','9×11'],['11x13','11×13']],niv:[['facile','Facile'],['moyen','Moyen'],['difficile','Difficile']],theme:[[0,'Tous'],[2,'Géographie'],[4,'Personnages'],['animaux','Animaux'],['nature','Nature'],['mer','Mer'],['arts','Arts']]};
 E.taille=E.taille||'9x11';E.niv=E.niv||'moyen';E.theme=E.theme==8?0:E.theme||0;
 function menu(titre='Nouvelle grille',bouton='Jouer'){
   $('vt').textContent=titre;$('vb').textContent=bouton;$('o').innerHTML='';$('vr').hidden=!E.p;$('v').hidden=false;
